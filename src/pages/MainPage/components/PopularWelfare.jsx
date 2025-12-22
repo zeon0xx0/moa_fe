@@ -4,7 +4,7 @@
 // import { calculateDDay } from '../../../utils/format';
 // import { useNavigate } from 'react-router-dom';
 // import { useWelfareStore } from '../../../store/welfareStore';
-// import { useLike } from '../../../utils/userLike';
+// import { useLikeStore } from '../../../store/likeStore';
 
 // const getFieldTagType = field => {
 //   if (!field) return 'gray';
@@ -23,16 +23,12 @@
 
 //   const { topViewCounts, fetchTopViewCounts, loading } = useWelfareStore();
 
-//   const { likedItems, toggleLike, fetchInitialLikedItems } = useLike();
-
+//   const { likedItems, toggleLike } = useLikeStore();
 //   useEffect(() => {
 //     // // 1. 인기 복지 목록 조회
 //     // fetchTopViewCounts();
 //     if (!topViewCounts || topViewCounts.length === 0) fetchTopViewCounts();
-//     // 2. 찜 목록 초기 로드 (useLike 훅의 함수 사용)
-//     fetchInitialLikedItems();
-//     // eslint-disable-next-line react-hooks/exhaustive-deps
-//   }, []);
+//   }, [fetchTopViewCounts, topViewCounts]);
 
 //   if (loading || !topViewCounts) return null;
 
@@ -139,7 +135,7 @@
 //   }
 // `;
 
-//zustand로 변경
+//중복 코드 정리
 import React, { useEffect } from 'react';
 import styled from 'styled-components';
 import WelfareCard from '../../../components/common/WelfareCard';
@@ -147,18 +143,23 @@ import { calculateDDay } from '../../../utils/format';
 import { useNavigate } from 'react-router-dom';
 import { useWelfareStore } from '../../../store/welfareStore';
 import { useLikeStore } from '../../../store/likeStore';
+import {
+  formatLabel,
+  getFieldTagType,
+  getOneLineDescription,
+} from '../../../utils/welfareFormatter';
 
-const getFieldTagType = field => {
-  if (!field) return 'gray';
+// const getFieldTagType = field => {
+//   if (!field) return 'gray';
 
-  if (field.includes('일자리')) return 'sky';
-  if (field.includes('복지') || field.includes('복지문화')) return 'pink';
-  if (field.includes('주거')) return 'green';
-  if (field.includes('참여')) return 'yellow';
-  if (field.includes('교육')) return 'purple';
+//   if (field.includes('일자리')) return 'sky';
+//   if (field.includes('복지') || field.includes('복지문화')) return 'pink';
+//   if (field.includes('주거')) return 'green';
+//   if (field.includes('참여')) return 'yellow';
+//   if (field.includes('교육')) return 'purple';
 
-  return 'gray';
-};
+//   return 'gray';
+// };
 
 const PopularWelfare = () => {
   const navigate = useNavigate();
@@ -184,18 +185,8 @@ const PopularWelfare = () => {
       </TitleRow>
       <SliderContainer>
         {topWelfare.map(item => {
-          const explanation =
-            item?.detail?.plcyExplnCn?.split('\n')[0] ||
-            item.plcyExplnCn?.split('\n')[0] ||
-            '설명 없음';
-
-          const renderFieldLabel = arr => {
-            if (!arr || arr.length === 0) return null;
-            if (arr.length === 1) return arr[0];
-            return `${arr.slice(0, 1).join(', ')}${arr.length > 1 ? ` 외 ${arr.length - 1}개` : ''}`;
-          };
-
-          const fieldLabel = renderFieldLabel(item.lclsfNm ? item.lclsfNm.split(',') : []);
+          const explanation = getOneLineDescription(item);
+          const fieldLabel = formatLabel(item.lclsfNm?.split(','));
 
           return (
             <WelfareCard

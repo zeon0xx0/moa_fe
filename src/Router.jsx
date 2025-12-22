@@ -187,13 +187,21 @@ import { useAuthStore } from './store/authStore';
 import OnboardingFlow from './components/common/OnboardingFlow';
 
 const Routers = () => {
-  const { isAuthenticated, guestMode, user } = useAuthStore();
+  const { isAuthenticated, guestMode, showOnboarding } = useAuthStore();
 
   const shouldShowLoginModal = !isAuthenticated && !guestMode;
+  const shouldShowOnboarding = isAuthenticated && showOnboarding;
 
-  const shouldShowOnboarding = isAuthenticated && user === null;
+  // const {
 
-  console.log('[Router render]');
+  //   showOnboarding,
+  // } = useAuthStore();
+
+  // console.log('[AUTH STORE @ Router]', {
+  //   isAuthenticated,
+  //   user,
+  //   showOnboarding,
+  // });
 
   return (
     <Routes>

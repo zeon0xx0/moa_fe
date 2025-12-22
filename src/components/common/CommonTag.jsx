@@ -10,6 +10,7 @@ const CommonTag = ({ type, closable = false, onClose, children, ...rest }) => {
     yellow: '#FFE8A3',
     purple: '#E3D7FF',
     blue: '#76a1c2',
+    gray: '#d2d5d9',
   };
 
   const textColors = {

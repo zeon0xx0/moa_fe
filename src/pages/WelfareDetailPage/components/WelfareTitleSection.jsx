@@ -1,4 +1,3 @@
-// //카카오 공유하기
 // import React, { useEffect, useState } from 'react';
 // import CommonTag from '../../../components/common/CommonTag';
 // import styled from 'styled-components';
@@ -7,6 +6,7 @@
 // import HeartFillIcon from '../../../assets/ic-heart-fill.svg';
 // import getData from '../../../../api';
 // import { useParams } from 'react-router-dom';
+// import { useAuthStore } from '../../../store/authStore';
 
 // const getFieldTagType = field => {
 //   if (!field) return 'gray';
@@ -29,7 +29,7 @@
 // };
 
 // const WelfareTitleSection = ({ isLiked, onLikeToggle }) => {
-//   const isLoggedIn = !!localStorage.getItem('jwtToken');
+//   const isLoggedIn = useAuthStore(state => state.isAuthenticated);
 //   const { plcyNo } = useParams();
 //   const [welfareData, setWelfareData] = useState({
 //     title: '',
@@ -207,7 +207,7 @@
 //   }
 // `;
 
-//zustand로 변경
+//중복 코드 정리
 import React, { useEffect, useState } from 'react';
 import CommonTag from '../../../components/common/CommonTag';
 import styled from 'styled-components';
@@ -217,26 +217,7 @@ import HeartFillIcon from '../../../assets/ic-heart-fill.svg';
 import getData from '../../../../api';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
-
-const getFieldTagType = field => {
-  if (!field) return 'gray';
-
-  if (field.includes('일자리')) return 'sky';
-  if (field.includes('복지') || field.includes('복지문화')) return 'pink';
-  if (field.includes('주거')) return 'green';
-  if (field.includes('참여')) return 'yellow';
-  if (field.includes('교육')) return 'purple';
-
-  return 'gray';
-};
-
-const summarizeLabel = value => {
-  if (!value) return '';
-
-  const list = Array.isArray(value) ? value : value.split(',').map(v => v.trim());
-
-  return list.length > 1 ? `${list[0]} 외 ${list.length - 1}개` : list[0];
-};
+import { formatLabel, getFieldTagType } from '../../../utils/welfareFormatter';
 
 const WelfareTitleSection = ({ isLiked, onLikeToggle }) => {
   const isLoggedIn = useAuthStore(state => state.isAuthenticated);
@@ -315,14 +296,12 @@ const WelfareTitleSection = ({ isLiked, onLikeToggle }) => {
     });
   };
 
+  const fieldLabel = formatLabel(welfareData.lclsfNm?.split(','));
+
   return (
     <TitleWrapper>
       <Top>
-        {summarizeLabel(welfareData.lclsfNm) && (
-          <CommonTag type={getFieldTagType(welfareData.lclsfNm)}>
-            {summarizeLabel(welfareData.lclsfNm)}
-          </CommonTag>
-        )}
+        {fieldLabel && <CommonTag type={getFieldTagType(fieldLabel)}>{fieldLabel}</CommonTag>}
 
         <RightButtons>
           {isLoggedIn && (

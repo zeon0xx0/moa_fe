@@ -5,6 +5,7 @@
 // import { useNavigate } from 'react-router-dom';
 // import { calculateDDay } from '../../../utils/format';
 // import api from '../../../apis/axiosInstance';
+// import { useAuthStore } from '../../../store/authStore';
 // const BASE_URL = api.defaults.baseURL;
 
 // const getFieldTagType = field => {
@@ -19,6 +20,7 @@
 //   return 'gray';
 // };
 // const AllWelfareCardList = ({ welfareData }) => {
+//   const { isAuthenticated, jwtToken, user } = useAuthStore();
 //   const [likedItems, setLikedItems] = useState({});
 
 //   const navigate = useNavigate();
@@ -27,19 +29,16 @@
 //     const actionType = isCurrentlyLiked ? 'DELETE' : 'POST';
 //     const actionText = isCurrentlyLiked ? '찜 해지' : '찜 선택';
 
-//     const currentUserId = localStorage.getItem('userId');
-//     const jwtToken = localStorage.getItem('jwtToken');
-
 //     console.log('-----------------------------------------');
 //     console.log(`[ACTION] ${actionText}`);
-//     console.log(`👤 현재 사용자 ID (userId): ${currentUserId || '로그인 필요'}`);
+//     console.log(`👤 현재 사용자 ID (userId): ${isAuthenticated || '로그인 필요'}`);
 //     console.log(`📌 정책 번호 (plcyNo): ${plcyNo}`);
 //     console.log(`📡 요청 방식: ${actionType}`);
 //     console.log('-----------------------------------------');
 
 //     const API_FAVORITES_URL = BASE_URL + '/api/v1/favorites';
 //     // 로그인 및 토큰 확인
-//     if (!currentUserId || !jwtToken) {
+//     if (!isAuthenticated || !jwtToken) {
 //       alert('찜 기능을 사용하려면 로그인해주세요.');
 //       return;
 //     }
@@ -150,7 +149,7 @@
 //   }
 // `;
 
-//zustand로 변경
+// 중복 코드 정리
 import React, { useState } from 'react';
 import LogoImage from '../../../assets/img-logo.png';
 import WelfareCard from '../../../components/common/WelfareCard';
@@ -159,19 +158,14 @@ import { useNavigate } from 'react-router-dom';
 import { calculateDDay } from '../../../utils/format';
 import api from '../../../apis/axiosInstance';
 import { useAuthStore } from '../../../store/authStore';
+import {
+  formatLabel,
+  formatRegionLabel,
+  getFieldTagType,
+  getOneLineDescription,
+} from '../../../utils/welfareFormatter';
 const BASE_URL = api.defaults.baseURL;
 
-const getFieldTagType = field => {
-  if (!field) return 'gray';
-
-  if (field.includes('일자리')) return 'sky';
-  if (field.includes('복지') || field.includes('복지문화')) return 'pink';
-  if (field.includes('주거')) return 'green';
-  if (field.includes('참여')) return 'yellow';
-  if (field.includes('교육')) return 'purple';
-
-  return 'gray';
-};
 const AllWelfareCardList = ({ welfareData }) => {
   const { isAuthenticated, jwtToken, user } = useAuthStore();
   const [likedItems, setLikedItems] = useState({});
@@ -235,20 +229,9 @@ const AllWelfareCardList = ({ welfareData }) => {
     <>
       <AllWelfareCardListWrapper>
         {welfareData.content.map(item => {
-          const oneLineExplanation = (item.detail?.plcyExplnCn || '').split('\n')[0];
-          const uniqueRegions = Array.from(new Set(item.region));
-          const regionLabel =
-            uniqueRegions.length > 1
-              ? `${uniqueRegions.slice(0, 2).join('')} ${uniqueRegions.length - 2 > 0 ? `외 ${uniqueRegions.length - 2}개` : ''}`
-              : uniqueRegions[0];
-
-          const renderFieldLabel = arr => {
-            if (!arr || arr.length === 0) return null;
-            if (arr.length === 1) return arr[0];
-            return `${arr.slice(0, 1).join(', ')}${arr.length > 1 ? ` 외 ${arr.length - 1}개` : ''}`;
-          };
-
-          const fieldLabel = renderFieldLabel(item.lclsfNm ? item.lclsfNm.split(',') : []);
+          const explanation = getOneLineDescription(item);
+          const fieldLabel = formatLabel(item.lclsfNm?.split(','));
+          const regionLabel = formatRegionLabel(item.region);
           return (
             <WelfareCard
               key={item.plcyNo}
@@ -265,7 +248,7 @@ const AllWelfareCardList = ({ welfareData }) => {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {oneLineExplanation}
+                  {explanation}
                 </p>
               }
               applyDate={item.aplyYmd || '없음'}

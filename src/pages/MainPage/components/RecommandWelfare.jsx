@@ -4,7 +4,8 @@
 // import WelfareCard from '../../../components/common/WelfareCard';
 // import { calculateDDay } from '../../../utils/format';
 // import { useWelfareStore } from '../../../store/welfareStore';
-// import { useLike } from '../../../utils/userLike';
+// import { useAuthStore } from '../../../store/authStore';
+// import { useLikeStore } from '../../../store/likeStore';
 
 // const API_RECOMMENDATION_URL = 'http://localhost:8080/policy/recommendation';
 
@@ -22,11 +23,12 @@
 //   const { viewCounts, fetchAllViewCounts, loading, setRecommendation, getRecommendation } =
 //     useWelfareStore();
 //   const navigate = useNavigate();
-//   const { likedItems, toggleLike, fetchInitialLikedItems } = useLike();
+//   const { isAuthenticated, jwtToken, user } = useAuthStore();
+//   const { likedItems, toggleLike } = useLikeStore();
 
 //   const [isRecommendationLoading, setIsRecommendationLoading] = useState(false);
 
-//   const jwtToken = localStorage.getItem('jwtToken');
+//   const isLoggedIn = isAuthenticated;
 //   const COLOR_LIST = ['#E8F0FE', '#FEEFF2', '#E4F7EC', '#FFF7D6', '#EFEAFF'];
 
 //   const fetchUserRecommendations = useCallback(async () => {
@@ -89,27 +91,46 @@
 //   //   fetchInitialLikedItems();
 //   // }, [fetchUserRecommendations, fetchInitialLikedItems]);
 
+//   // useEffect(() => {
+//   //   const alreadyHasRecom = getRecommendation().length > 0;
+//   //   const alreadyHasViewCounts = viewCounts && viewCounts.length > 0;
+
+//   //   if (isLoggedIn && !alreadyHasRecom) {
+//   //     fetchUserRecommendations();
+//   //   }
+
+//   //   if (!isLoggedIn && !alreadyHasViewCounts) {
+//   //     fetchAllViewCounts();
+//   //   }
+//   // }, []);
+
 //   useEffect(() => {
 //     const alreadyHasRecom = getRecommendation().length > 0;
 //     const alreadyHasViewCounts = viewCounts && viewCounts.length > 0;
 
-//     if (isLoggedIn && !alreadyHasRecom) {
+//     // 🔥 로그인 + 온보딩 완료
+//     if (isAuthenticated && user && !alreadyHasRecom) {
 //       fetchUserRecommendations();
 //     }
 
-//     if (!isLoggedIn && !alreadyHasViewCounts) {
+//     // 🔥 비로그인
+//     if (!isAuthenticated && !alreadyHasViewCounts) {
 //       fetchAllViewCounts();
 //     }
-
-//     fetchInitialLikedItems();
-//     // eslint-disable-next-line react-hooks/exhaustive-deps
-//   }, []);
+//   }, [
+//     fetchAllViewCounts,
+//     fetchUserRecommendations,
+//     getRecommendation,
+//     isAuthenticated,
+//     user,
+//     viewCounts,
+//   ]);
 
 //   if (isRecommendationLoading || loading) return null;
 
 //   const recommendations = getRecommendation();
 
-//   const isLoggedIn = !!jwtToken;
+//   // const isLoggedIn = !!jwtToken;
 
 //   let displayList = [];
 //   let titleHighlight = 'PICK';
@@ -292,7 +313,7 @@
 //   }
 // `;
 
-//zustand로 변경
+// 중복 코드 정리
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
@@ -301,18 +322,14 @@ import { calculateDDay } from '../../../utils/format';
 import { useWelfareStore } from '../../../store/welfareStore';
 import { useAuthStore } from '../../../store/authStore';
 import { useLikeStore } from '../../../store/likeStore';
+import {
+  formatLabel,
+  formatRegionLabel,
+  getFieldTagType,
+  getOneLineDescription,
+} from '../../../utils/welfareFormatter';
 
 const API_RECOMMENDATION_URL = 'http://localhost:8080/policy/recommendation';
-
-const getFieldTagType = field => {
-  if (!field) return 'gray';
-  if (field.includes('일자리')) return 'sky';
-  if (field.includes('복지') || field.includes('복지문화')) return 'pink';
-  if (field.includes('주거')) return 'green';
-  if (field.includes('참여')) return 'yellow';
-  if (field.includes('교육')) return 'purple';
-  return 'gray';
-};
 
 const RecommandWelfare = () => {
   const { viewCounts, fetchAllViewCounts, loading, setRecommendation, getRecommendation } =
@@ -464,16 +481,9 @@ const RecommandWelfare = () => {
       <SliderContainer>
         {displayList.map((item, index) => {
           const cardColor = COLOR_LIST[index % COLOR_LIST.length];
-          const explanation =
-            item?.detail?.plcyExplnCn?.split('\n')[0] ?? item?.plcyExplnCn?.split('\n')[0] ?? '';
-
-          const renderFieldLabel = arr => {
-            if (!arr || arr.length === 0) return null;
-            if (arr.length === 1) return arr[0];
-            return `${arr.slice(0, 1).join(', ')}${arr.length > 1 ? ` 외 ${arr.length - 1}개` : ''}`;
-          };
-
-          const fieldLabel = renderFieldLabel(item.lclsfNm ? item.lclsfNm.split(',') : []);
+          const explanation = getOneLineDescription(item);
+          const fieldLabel = formatLabel(item.lclsfNm?.split(','));
+          const regionLabel = formatRegionLabel(item.region);
 
           return (
             <div style={{ position: 'relative', width: '264px', height: '300px' }}>
@@ -505,21 +515,7 @@ const RecommandWelfare = () => {
                 onLikeToggle={() => toggleLike(item.plcyNo)}
                 showLikeButton={true}
                 tags={[
-                  {
-                    type: 'blue',
-                    label: (() => {
-                      if (!item.region) return '';
-
-                      // 문자열인 경우 "서울, 경기" → ["서울","경기"]
-                      const regionList = Array.isArray(item.region)
-                        ? item.region
-                        : item.region.split(',').map(r => r.trim());
-
-                      return regionList.length > 1
-                        ? `${regionList[0]} 외 ${regionList.length - 1}개`
-                        : regionList[0];
-                    })(),
-                  },
+                  { type: 'blue', label: regionLabel },
                   { type: getFieldTagType(fieldLabel), label: fieldLabel },
                 ]}
               />

@@ -128,6 +128,7 @@ export const useAuthStore = create(set => ({
   /* ================= 유저 상태 ================= */
   // null이면 → 온보딩 미완
   user: null,
+  showOnboarding: false,
 
   /* ================= 로그인 ================= */
   setJwtToken: token => {
@@ -136,6 +137,7 @@ export const useAuthStore = create(set => ({
       jwtToken: token,
       isAuthenticated: true,
       guestMode: false,
+      showOnboarding: true,
     });
   },
 
@@ -143,6 +145,7 @@ export const useAuthStore = create(set => ({
   completeOnboarding: userProfile => {
     set({
       user: userProfile,
+      showOnboarding: false,
     });
   },
 
@@ -154,6 +157,7 @@ export const useAuthStore = create(set => ({
       isAuthenticated: false,
       guestMode: true,
       user: null,
+      showOnboarding: false,
     });
   },
 
@@ -165,6 +169,7 @@ export const useAuthStore = create(set => ({
       isAuthenticated: false,
       guestMode: false,
       user: null,
+      showOnboarding: false,
     });
   },
 }));
