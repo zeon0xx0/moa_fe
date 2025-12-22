@@ -1,9 +1,9 @@
-// import React, { useEffect } from 'react';
+// import React from 'react';
 // import WelfareCard from '../../../components/common/WelfareCard';
 // import styled from 'styled-components';
 // import { calculateDDay } from '../../../utils/format';
 // import { useNavigate } from 'react-router-dom';
-// import { useLike } from '../../../utils/userLike';
+// import { useLikeStore } from '../../../store/likeStore';
 
 // const getFieldTagType = field => {
 //   if (!field) return 'gray';
@@ -18,11 +18,7 @@
 // const WelfareCardList = ({ policies }) => {
 //   const navigate = useNavigate();
 //   const recommendationList = policies;
-//   const { likedItems, toggleLike, fetchInitialLikedItems } = useLike();
-
-//   useEffect(() => {
-//     fetchInitialLikedItems();
-//   }, [fetchInitialLikedItems]);
+//   const { likedItems, toggleLike } = useLikeStore();
 
 //   // 비로그인 상태이거나 추천 목록이 비어 있는 경우
 //   if (!recommendationList || recommendationList.length === 0) {
@@ -112,24 +108,19 @@
 //   color: var(--color-text-secondary);
 // `;
 
-
-//zustand로 변경
+// 중복 코드 정리
 import React from 'react';
 import WelfareCard from '../../../components/common/WelfareCard';
 import styled from 'styled-components';
 import { calculateDDay } from '../../../utils/format';
 import { useNavigate } from 'react-router-dom';
 import { useLikeStore } from '../../../store/likeStore';
-
-const getFieldTagType = field => {
-  if (!field) return 'gray';
-  if (field.includes('일자리')) return 'sky';
-  if (field.includes('복지') || field.includes('복지문화')) return 'pink';
-  if (field.includes('주거')) return 'green';
-  if (field.includes('참여')) return 'yellow';
-  if (field.includes('교육')) return 'purple';
-  return 'gray';
-};
+import {
+  formatLabel,
+  formatRegionLabel,
+  getFieldTagType,
+  getOneLineDescription,
+} from '../../../utils/welfareFormatter';
 
 const WelfareCardList = ({ policies }) => {
   const navigate = useNavigate();
@@ -143,15 +134,9 @@ const WelfareCardList = ({ policies }) => {
   return (
     <ListContainer>
       {recommendationList.map(item => {
-        const oneLineExplanation = (item.plcyExplnCn || '').split('\n')[0];
-
-        const renderFieldLabel = arr => {
-          if (!arr || arr.length === 0) return null;
-          if (arr.length === 1) return arr[0];
-          return `${arr.slice(0, 1).join(', ')}${arr.length > 1 ? ` 외 ${arr.length - 1}개` : ''}`;
-        };
-
-        const fieldLabel = renderFieldLabel(item.lclsfNm ? item.lclsfNm.split(',') : []);
+        const explanation = getOneLineDescription(item);
+        const fieldLabel = formatLabel(item.lclsfNm?.split(','));
+        const regionLabel = formatRegionLabel(item.region);
         return (
           <WelfareCard
             key={item.plcyNo}
@@ -166,31 +151,15 @@ const WelfareCardList = ({ policies }) => {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {oneLineExplanation}
+                  {explanation}
                 </p>
               </div>
             }
             dDay={calculateDDay(item.aplyYmd)}
             applyDate={item.aplyYmd || '없음'}
             tags={[
-              {
-                type: 'blue',
-                label: (() => {
-                  if (!item.region) return '';
-
-                  const regionList = Array.isArray(item.region)
-                    ? item.region
-                    : item.region.split(',').map(r => r.trim());
-
-                  return regionList.length > 1
-                    ? `${regionList[0]} 외 ${regionList.length - 1}개`
-                    : regionList[0];
-                })(),
-              },
-              {
-                type: getFieldTagType(fieldLabel),
-                label: fieldLabel,
-              },
+              { type: 'blue', label: regionLabel },
+              { type: getFieldTagType(fieldLabel), label: fieldLabel },
             ]}
             width='100%'
             height='auto'
