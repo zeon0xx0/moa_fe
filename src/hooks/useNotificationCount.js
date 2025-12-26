@@ -101,7 +101,7 @@ const useNotificationCount = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAuthenticated, jwtToken]);
 
   useEffect(() => {
     fetchNotificationCount();

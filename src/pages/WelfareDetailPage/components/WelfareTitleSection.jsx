@@ -248,19 +248,34 @@ const WelfareTitleSection = ({ isLiked, onLikeToggle }) => {
     }
   }, [plcyNo]);
 
-  const handleShare = () => {
-    if (!window.Kakao) return;
+  // 카카오 공유 됐다 안됐다 함 -> 아래 코드로 수정
+  // const handleShare = () => {
+  //   if (!window.Kakao) return;
 
-    if (!window.Kakao.isInitialized()) {
+  //   if (!window.Kakao.isInitialized()) {
+  //     window.Kakao.init(import.meta.env.VITE_KAKAO_JAVASCRIPT_KEY);
+  //   }
+  //   const shareUrl = window.location.href;
+  //   //const isLocal = window.location.origin.includes('localhost');
+
+  //   // // 로컬에서 공유하기 눌러도 배포 주소로 보내게 강제
+  //   // const baseUrl = isLocal ? 'https://youthmoa.site' : window.location.origin;
+
+  //   // const shareUrl = `${baseUrl}/policy/${plcyNo}`;
+
+  useEffect(() => {
+    if (window.Kakao && !window.Kakao.isInitialized()) {
       window.Kakao.init(import.meta.env.VITE_KAKAO_JAVASCRIPT_KEY);
     }
+  }, []);
+
+  const handleShare = () => {
+    if (!window.Kakao || !window.Kakao.Link) {
+      console.warn('Kakao SDK not ready');
+      return;
+    }
+
     const shareUrl = window.location.href;
-    //const isLocal = window.location.origin.includes('localhost');
-
-    // // 로컬에서 공유하기 눌러도 배포 주소로 보내게 강제
-    // const baseUrl = isLocal ? 'https://youthmoa.site' : window.location.origin;
-
-    // const shareUrl = `${baseUrl}/policy/${plcyNo}`;
 
     const thumbnailUrl =
       'https://raw.githubusercontent.com/zeon0xx0/moa/develop/src/assets/img-logo.png';

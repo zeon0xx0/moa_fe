@@ -130,6 +130,23 @@ export const useAuthStore = create(set => ({
   user: null,
   showOnboarding: false,
 
+  /* ================= 유저 정보 업데이트 ================= */
+  updateUser: fields =>
+    set(state => ({
+      user: {
+        ...(state.user ?? {}),
+        ...fields,
+      },
+    })),
+
+  updateIncome: income =>
+    set(state => ({
+      user: {
+        ...(state.user ?? {}),
+        ...income,
+      },
+    })),
+
   /* ================= 로그인 ================= */
   setJwtToken: token => {
     localStorage.setItem(TOKEN_KEY, token);
