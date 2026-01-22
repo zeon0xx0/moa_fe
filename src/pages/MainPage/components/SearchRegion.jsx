@@ -1,27 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import TopLabelInput from '../../../components/common/TopLabelInput';
-
-const REGIONS = [
-  '전국',
-  '강원',
-  '경기',
-  '경남',
-  '경북',
-  '광주',
-  '대구',
-  '대전',
-  '부산',
-  '서울',
-  '세종',
-  '울산',
-  '인천',
-  '전남',
-  '전북',
-  '제주',
-  '충남',
-  '충북',
-];
+import { BROAD_REGIONS } from '../../../constants/filters/regions/broadRegions';
 
 export default function SearchRegion({
   regionCounts = {},
@@ -31,7 +11,7 @@ export default function SearchRegion({
 }) {
   const [searchValue, setSearchValue] = useState('');
 
-  const filteredRegions = REGIONS.filter(region =>
+  const filteredRegions = BROAD_REGIONS.filter(region =>
     region.toLowerCase().includes(searchValue.toLowerCase())
   );
 

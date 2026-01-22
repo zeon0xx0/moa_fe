@@ -1,18 +1,25 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import WelfareCard from '../../../components/common/WelfareCard';
-import { useWelfareStore } from '../../../store/welfareStore';
+import { fetchYouthSpaces } from '../../../apis/spaceApi';
 
 const YouthSpace = () => {
-  const { youthCenters, fetchYouthCenters } = useWelfareStore();
+  const [youthCenters, setYouthCenters] = useState([]);
   const navigate = useNavigate();
 
-  //APi 호출 부분은 나중에 교체할 예정
   useEffect(() => {
-    //API 호출 코드로 수정
-    fetchYouthCenters();
-  }, [fetchYouthCenters]);
+    const loadYouthCenters = async () => {
+      try {
+        const data = await fetchYouthSpaces();
+        setYouthCenters(data);
+      } catch (e) {
+        console.error('청년 공간 로드 실패:', e);
+      }
+    };
+
+    loadYouthCenters();
+  }, []);
 
   const random = useMemo(() => {
     if (!youthCenters) return [];
@@ -25,8 +32,6 @@ const YouthSpace = () => {
     <YouthSpaceSection>
       <TitleRow>
         <YouthSpaceTitle>🏠 청년 ON 공간</YouthSpaceTitle>
-
-        {/* 👉 오른쪽 끝에 더보기 버튼 추가 */}
         <MoreButton onClick={() => navigate('/space')}>
           더보기 <span>&gt;</span>
         </MoreButton>
@@ -49,7 +54,7 @@ const YouthSpace = () => {
             layout='horizontal'
             onClick={() => {
               if (center.homepageUrl) {
-                window.open(center.homepageUrl, '_blank'); // 새 탭에서 열기
+                window.open(center.homepageUrl, '_blank');
               }
             }}
           />
