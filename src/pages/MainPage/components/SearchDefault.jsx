@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 import Input from '../../../components/common/Input';
 import BackIcon from '../../../assets/ic-back.svg';
@@ -6,52 +6,28 @@ import SearchIcon from '../../../assets/ic-search.svg';
 import CommonButton from '../../../components/common/CommonButton';
 import SearchRegion from './SearchRegion';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useWelfareStore } from '../../../store/welfareStore';
 import { useNavigate } from 'react-router-dom';
 import useSearchStore from '../../../store/useSearchStore';
 
-function SearchDefault({ closeSearch, regionCounts }) {
-  const { welfareData, fetchPolicies } = useWelfareStore();
+function SearchDefault({ regionCounts }) {
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState('');
-  const { keyword, setKeyword } = useSearchStore();
   const navigate = useNavigate();
+  const { keyword, setKeyword, setRegion, closeSearch } = useSearchStore();
 
   const handleSearch = () => {
-    const formattedTitle = keyword.trim().replace(/\s+/g, ',');
+    closeSearch();
+
     navigate('/allwelfare', {
       state: {
-        // keyword: keyword,
-        title: formattedTitle,
-        region: selectedRegion,
+        title: keyword || '',
+        region: selectedRegion || '',
       },
     });
   };
 
-  useEffect(() => {
-    fetchPolicies(0, {
-      region: '',
-      lclsfNm: '',
-      array: 'frstRegDt_desc', // AllWelfarePage 기본 정렬 그대로
-    });
-  }, [fetchPolicies]);
-
-  useEffect(() => {
-    if (isRegionOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
-
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, [isRegionOpen]);
-
-  console.log('welfareData', welfareData.content);
   return (
     <Container>
-      {/* 상단 검색 입력 */}
       <TopBar>
         <BackButton onClick={closeSearch}>
           <img src={BackIcon} alt='뒤로가기' />
@@ -87,10 +63,12 @@ function SearchDefault({ closeSearch, regionCounts }) {
                   selectedRegion={selectedRegion}
                   onSelectRegion={region => {
                     setSelectedRegion(region);
+                    setRegion(region);
                     setIsRegionOpen(false);
                   }}
                   onReset={() => {
                     setSelectedRegion('');
+                    setRegion('');
                     setIsRegionOpen(false);
                   }}
                 />
@@ -155,7 +133,6 @@ const BackButton = styled.button`
 
 const StyledInput = styled(Input)`
   width: 100%;
-  margin-bottm: 10px;
   font-size: var(--font-size-14);
 
   input {

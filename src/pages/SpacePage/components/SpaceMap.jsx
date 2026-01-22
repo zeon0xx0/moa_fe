@@ -1,10 +1,9 @@
-//사용자 현재 위치 원으로
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import DotIcon from '../../../assets/ic-dot.svg';
 import LocationIcon from '../../../assets/ic-location.svg';
-import api from '../../../apis/axiosInstance';
-const BASE_URL = api.defaults.baseURL;
+import { fetchYouthSpaces } from '../../../apis/spaceApi';
+
 const SpaceMap = ({
   setAllSpaces,
   setMap,
@@ -137,16 +136,11 @@ const SpaceMap = ({
   const fetchSpaces = async mapInstance => {
     const { kakao } = window;
     try {
-      // const response = await fetch('http://localhost:8080/api/youth-centers');
-      const response = await fetch(BASE_URL + '/api/youth-centers');
-
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
+      const data = await fetchYouthSpaces();
       setSpaces(data);
       setAllSpaces(data);
 
       data.forEach(space => {
-        console.log(`공간 ${space.centerName}의 위도/경도: ${space.latitude}, ${space.longitude}`);
         if (space.latitude && space.longitude) {
           const coords = new kakao.maps.LatLng(space.latitude, space.longitude);
           const marker = new kakao.maps.Marker({ map: mapInstance, position: coords });

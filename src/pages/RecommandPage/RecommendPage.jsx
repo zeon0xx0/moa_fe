@@ -1,233 +1,10 @@
-//스타일 수정 전
-// import React, { useState, useEffect, useCallback } from 'react';
-// import styled from 'styled-components';
-// import WelfareCardList from './components/WelfareCardList';
-// // import FilterBar from './components/FilterBar';
-// import CommonButton from '../../components/common/CommonButton';
-// import api from '../../apis/axiosInstance';
-
-// const BASE_URL = api.defaults.baseURL;
-// // const API_RECOMMENDATION_URL = 'http://localhost:8080/policy/user-recommendation';
-// const API_RECOMMENDATION_URL = 'http://localhost:8080/policy/recommendation';
-
-// // const API_RECOMMENDATION_URL = BASE_URL + '/api/v1/policy/user-recommendation';
-
-// const RecommandPage = () => {
-//   // ⭐️ 1. 필터링 상태 추가
-//   const [selectedCategory, setSelectedCategory] = useState('전체');
-
-//   const [recommendation, setRecommendation] = useState([]);
-//   const [isLoading, setIsLoading] = useState(true);
-//   const [error, setError] = useState(null);
-
-//   const categories = ['전체', '일자리', '복지문화', '주거', '참여권리', '교육'];
-
-//   // ⭐️ 2. 카테고리 클릭 핸들러 정의
-//   const handleCategoryClick = useCallback(category => {
-//     setSelectedCategory(category);
-//     console.log(`✅ ${category} category selected for filtering.`);
-//   }, []); // useCallback으로 감싸 성능 최적화
-
-//   const fetchRecommendation = useCallback(async () => {
-//     const jwtToken = localStorage.getItem('jwtToken');
-
-//     if (jwtToken) {
-//       try {
-//         const base64Url = jwtToken.split('.')[1];
-//         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-//         const payload = JSON.parse(
-//           decodeURIComponent(
-//             atob(base64)
-//               .split('')
-//               .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-//               .join('')
-//           )
-//         );
-//         console.log('📌 현재 토큰의 페이로드(유저정보):', payload);
-//         // 여기서 payload.sub 가 1인지 61인지 확인하세요.
-//       } catch (e) {
-//         console.error('토큰 파싱 실패:', e);
-//       }
-//     }
-//     if (!jwtToken) {
-//       setError('추천 복지를 보려면 로그인이 필요합니다.');
-//       setIsLoading(false);
-//       setRecommendation([]);
-//       return;
-//     }
-
-//     setIsLoading(true);
-//     setError(null);
-
-//     try {
-//       const response = await fetch(API_RECOMMENDATION_URL, {
-//         method: 'GET',
-//         headers: {
-//           'Content-Type': 'application/json',
-//           Authorization: `Bearer ${jwtToken}`,
-//         },
-//       });
-
-//       if (response.status === 204) {
-//         setRecommendation([]);
-//       } else if (!response.ok) {
-//         throw new Error(`API 오류: ${response.status}`);
-//       } else {
-//         const data = await response.json();
-
-//         // 🚨 데이터가 정렬되지 않았다면 여기서 정렬 로직을 추가해야 합니다.
-//         // 현재는 백엔드에서 정렬되어 온다고 가정하고, 'sortedData' 변수를 'data'로 대체합니다.
-//         setRecommendation(data);
-//         console.log(`✅ 추천 정책 ${data.length}개 로드 성공`);
-//         if (data.length > 0) {
-//           console.log('📌 정책 데이터의 실제 카테고리 필드 (lclsfNm):', data[0].lclsfNm);
-//         }
-//       }
-//     } catch (err) {
-//       console.error('추천 목록 조회 중 오류 발생:', err);
-//       setError('추천 복지를 불러오는 중 오류가 발생했습니다: ' + err.message);
-//       setRecommendation([]);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   }, []);
-
-//   useEffect(() => {
-//     fetchRecommendation();
-//   }, [fetchRecommendation]);
-
-//   // ⭐️ 3. 필터링 로직 적용
-//   const filteredPolicies = recommendation.filter(policy => {
-//     // 필터링 기준: policy.lclsfNm (대분류 이름)
-//     // const policyCategory = policy.lclsfNm || '';
-//     // // const policyCategory = policy.W;
-
-//     // if (selectedCategory === '전체') {
-//     //   return true; // '전체' 선택 시 모든 정책 반환
-//     // }
-
-//     // // 정책의 lclsfNm 필드(대분류 이름)에 선택된 카테고리 문자열이 포함되는지 확인
-//     // // return policyCategory.includes(selectedCategory);
-//     // return policyCategory === selectedCategory;
-//     // 💡 양 끝 공백을 제거하여 비교 안정성 확보
-//     const policyCategory = (policy.lclsfNm || '').trim();
-//     const selected = selectedCategory.trim();
-
-//     if (selected === '전체') {
-//       return true; // '전체' 선택 시 모든 정책 반환
-//     }
-
-//     // 💡 LikeWelfarePage처럼 includes()를 사용하여 유연하게 필터링
-//     // return policyCategory.includes(selected);
-//     return policyCategory === selected;
-//   });
-
-//   console.log('📌 최종 렌더링 될 filteredPolicies 개수:', filteredPolicies.length);
-
-//   // 로딩 및 오류 상태 처리
-//   if (isLoading)
-//     return (
-//       <PageContainer>
-//         <Title>로딩 중...</Title>
-//       </PageContainer>
-//     );
-//   if (error)
-//     return (
-//       <PageContainer>
-//         <Title style={{ color: 'red' }}>오류: {error}</Title>
-//       </PageContainer>
-//     );
-
-//   // 사용자 이름은 JWT payload나 localStorage에서 가져와야 하지만, 현재는 'OOO'으로 유지
-//   const userName = localStorage.getItem('userName') || '회원';
-
-//   return (
-//     <PageContainer>
-//       <Title>📢 {userName}님을 위한 맞춤 정보</Title>
-
-//       <Categories>
-//         {/* ✅ 3. 카테고리 버튼을 배열로 맵핑하고, onClick 핸들러 연결 및 선택 상태 표시 */}
-//         {categories.map(category => (
-//           <CommonButton
-//             key={category}
-//             onClick={() => handleCategoryClick(category)}
-//             // 선택된 카테고리만 'primary' 타입으로 표시
-//             type={selectedCategory === category ? 'default' : 'default'}
-//             size='large'
-//             shape='round'
-//           >
-//             {category}
-//           </CommonButton>
-//         ))}
-//       </Categories>
-
-//       {/* ⭐️ 4. FilterBar에 상태
-//       및 핸들러 전달 */}
-//       {/* <FilterBar
-//         selectedCategory={selectedCategory}
-//         onCategoryClick={handleCategoryClick}
-//       />
-
-//       <GuideText>※ 최근 이사한 지역 기준으로 최대 5곳까지 표시됩니다.</GuideText>
-//        */}
-//       {/* ⭐️ 5. 필터링된 정책 리스트 전달 */}
-//       <WelfareCardList policies={filteredPolicies} />
-//     </PageContainer>
-//   );
-// };
-
-// export default RecommandPage;
-
-// const PageContainer = styled.div`
-//   width: 100%;
-//   max-width: 480px;
-//   margin: 0 auto;
-//   min-height: 100vh;
-//   margin-top: 70px;
-//   padding: 16px;
-//   box-sizing: border-box;
-// `;
-
-// const Title = styled.div`
-//   margin-bottom: 24px;
-//   font-weight: var(--font-weight-semibold);
-//   font-size: var(--font-size-20);
-// `;
-
-// const GuideText = styled.div`
-//   margin: 8px 0 20px 4px;
-//   font-size: var(--font-size-12);
-//   color: var(--color-text-secondary);
-// `;
-
-// const Categories = styled.div`
-//   display: flex;
-//   gap: 8px;
-//   overflow-x: auto;
-//   padding-bottom: 4px;
-//   margin-bottom: 20px;
-//   -webkit-overflow-scrolling: touch;
-//   scrollbar-width: none;
-//   &::-webkit-scrollbar {
-//     display: none;
-//   }
-
-//   > * {
-//     flex-shrink: 0;
-//   }
-// `;
-
-//스타일 수정
 import React, { useState, useEffect, useCallback } from 'react';
 import styled, { keyframes } from 'styled-components';
 import WelfareCardList from './components/WelfareCardList';
 import CommonButton from '../../components/common/CommonButton';
-import api from '../../apis/axiosInstance';
 import InfoIcon from '../../assets/ic-info.svg';
 import CloseIcon from '../../assets/ic-close.svg';
-
-const BASE_URL = api.defaults.baseURL;
-const API_RECOMMENDATION_URL = 'http://localhost:8080/policy/recommendation';
+import { getRecommendationApi } from '../../apis/recommendationApi';
 
 const fadeInUp = keyframes`
   0% {
@@ -241,7 +18,6 @@ const fadeInUp = keyframes`
 `;
 
 const RecommandPage = () => {
-  // ⭐️ 1. 필터링 상태 추가
   const [selectedCategory, setSelectedCategory] = useState('전체');
 
   const [recommendation, setRecommendation] = useState([]);
@@ -251,66 +27,21 @@ const RecommandPage = () => {
 
   const categories = ['전체', '일자리', '복지문화', '주거', '참여권리', '교육'];
 
-  // ⭐️ 2. 카테고리 클릭 핸들러 정의
   const handleCategoryClick = useCallback(category => {
     setSelectedCategory(category);
     console.log(`✅ ${category} category selected for filtering.`);
   }, []);
 
   const fetchRecommendation = useCallback(async () => {
-    const jwtToken = localStorage.getItem('jwtToken');
-
-    if (jwtToken) {
-      try {
-        const base64Url = jwtToken.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const payload = JSON.parse(
-          decodeURIComponent(
-            atob(base64)
-              .split('')
-              .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-              .join('')
-          )
-        );
-        console.log('📌 현재 토큰의 페이로드(유저정보):', payload);
-      } catch (e) {
-        console.error('토큰 파싱 실패:', e);
-      }
-    }
-    if (!jwtToken) {
-      setError('추천 복지를 보려면 로그인이 필요합니다.');
-      setIsLoading(false);
-      setRecommendation([]);
-      return;
-    }
-
-    setIsLoading(true);
-    setError(null);
-
     try {
-      const response = await fetch(API_RECOMMENDATION_URL, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${jwtToken}`,
-        },
-      });
+      setIsLoading(true);
+      setError(null);
 
-      if (response.status === 204) {
-        setRecommendation([]);
-      } else if (!response.ok) {
-        throw new Error(`API 오류: ${response.status}`);
-      } else {
-        const data = await response.json();
-
-        setRecommendation(data);
-        if (data.length > 0) {
-          console.log('📌 정책 데이터의 실제 카테고리 필드 (lclsfNm):', data[0].lclsfNm);
-        }
-      }
+      const data = await getRecommendationApi();
+      setRecommendation(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error('추천 목록 조회 중 오류 발생:', err);
-      setError('추천 복지를 불러오는 중 오류가 발생했습니다: ' + err.message);
+      console.error('추천 목록 조회 실패:', err);
+      setError('추천 복지를 불러오는 중 오류가 발생했습니다.');
       setRecommendation([]);
     } finally {
       setIsLoading(false);
@@ -321,7 +52,6 @@ const RecommandPage = () => {
     fetchRecommendation();
   }, [fetchRecommendation]);
 
-  // ⭐️ 3. 필터링 로직 적용
   const filteredPolicies = recommendation.filter(policy => {
     const policyCategory = (policy.lclsfNm || '').trim();
     const selected = selectedCategory.trim();
@@ -348,16 +78,11 @@ const RecommandPage = () => {
       </PageContainer>
     );
 
-  // 사용자 이름은 JWT payload나 localStorage에서 가져와야 하지만, 현재는 'OOO'으로 유지
-  const userName = localStorage.getItem('userName') || '회원';
-
   return (
     <PageContainer>
       <TopBanner>
         <TopRow>
-          <Title>
-            {userName}님을 위한 맞춤 정보 {resultCount}건
-          </Title>
+          <Title>회원님을 위한 맞춤 정보 {resultCount}건</Title>
 
           <InfoButton onClick={() => setShowInfo(true)}>
             <img src={InfoIcon} alt='정보' />

@@ -7,6 +7,7 @@ import { useWelfareStore } from '../store/welfareStore';
 import Input from '../components/common/Input';
 import useSearchStore from '../store/useSearchStore';
 import SearchIcon from '../assets/ic-search.svg';
+import useSearch from '../hooks/useSearch';
 
 const TITLE_MAP = {
   '/mypage': 'MY',
@@ -30,20 +31,20 @@ const Layout = ({ children }) => {
 
   const { policyDetail, fetchPolicyDetail, contentDetail, fetchContentDetail } = useWelfareStore();
 
-  const { keyword, setKeyword, closeSearch } = useSearchStore();
+  const { setKeyword, closeSearch } = useSearchStore();
 
-  const handleSearch = () => {
-    if (!keyword.trim()) return;
+  const { keyword, handleChange, handleKeyDown, handleClickSearch } = useSearch(value => {
+    if (!value.trim()) return;
 
-    const formattedTitle = keyword.trim().replace(/\s+/g, ',');
-
+    const formattedTitle = value.trim().replace(/\s+/g, ',');
+    setKeyword(formattedTitle);
     navigate('/allwelfare', {
       state: {
         title: formattedTitle,
         region: '',
       },
     });
-  };
+  });
 
   // 상세페이지 들어갈 때 정책 정보 가져오기
   useEffect(() => {
@@ -86,23 +87,21 @@ const Layout = ({ children }) => {
           showBack={true}
           showLogo={false}
           showAlarm={false}
-          title={isAllWelfare ? '' : headerTitle} // ⭐ allwelfare는 title 숨김
+          title={isAllWelfare ? '' : headerTitle}
         >
           {isAllWelfare && (
             <StyledInput
               type='text'
               placeholder='여기에 복지 검색'
               value={keyword}
-              onChange={e => setKeyword(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') handleSearch();
-              }}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
               icon={
                 <img
                   src={SearchIcon}
                   alt='검색'
                   style={{ cursor: 'pointer' }}
-                  onClick={handleSearch} // ⭐ 검색 아이콘 클릭하면 검색 실행
+                  onClick={handleClickSearch}
                 />
               }
             />

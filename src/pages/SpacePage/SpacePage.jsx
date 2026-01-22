@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import SpaceMap from './components/SpaceMap';
 import SpaceBottomSheet from './components/SpaceBottomSheet';
 import WelfareCard from '../../components/common/WelfareCard';
@@ -24,6 +24,14 @@ const SpacePage = () => {
   const [expandLevel, setExpandLevel] = useState('medium');
   const [isSheetOpen, setIsSheetOpen] = useState(true);
   const [searchResults, setSearchResults] = useState([]);
+
+  const provinces = useMemo(() => {
+    if (allSpaces.length === 0) return ['전체'];
+
+    const list = allSpaces.map(space => space.province).filter(Boolean);
+
+    return ['전체', ...Array.from(new Set(list))];
+  }, [allSpaces]);
 
   const handleSearch = useCallback(
     keyword => {
@@ -71,9 +79,26 @@ const SpacePage = () => {
 
   useEffect(() => {
     if (!searchKeyword.trim()) {
-      handleSearch(''); // 내부에서 searchResults=[], selectedSpace=null 처리됨
+      handleSearch('');
     }
   }, [searchKeyword, handleSearch]);
+
+  // 최종 리스트는 spacepage에서만 결정
+  const finalSpaces = useMemo(() => {
+    //검색 결과 있으면 검색 결과 우선
+    if (Array.isArray(searchResults) && searchResults.length > 0) return searchResults;
+
+    //검색 결과 없으면 지역 필터 적용
+    return allSpaces.filter(space => {
+      const provinceMatch = selectedProvince === '전체' || space.province === selectedProvince;
+      const cityMatch = selectedCity === '전체' || space.city === selectedCity;
+      return provinceMatch && cityMatch;
+    });
+  }, [allSpaces, searchResults, selectedProvince, selectedCity]);
+
+  //검색 결과가 있을 때만 필터 UI 비활성화(기존 동작 유지)
+  const disableFilters = Array.isArray(searchResults) && searchResults.length > 0;
+
   return (
     <SpaceWrapper>
       <SpaceContainer>
@@ -114,7 +139,7 @@ const SpacePage = () => {
           onEmptyClick={() => {
             setSelectedSpace(null);
             setExpandLevel('medium');
-            setTimeout(() => setIsSheetOpen(true), 0);
+            setIsSheetOpen(prev => !prev);
           }}
         />
 
@@ -150,19 +175,21 @@ const SpacePage = () => {
           </BottomCardContainer>
         ) : (
           <SpaceBottomSheet
-            allSpaces={allSpaces}
+            provinces={provinces}
+            spaces={finalSpaces}
+            count={finalSpaces.length}
+            disableFilters={disableFilters}
             selectedProvince={selectedProvince}
-            setSelectedProvince={setSelectedProvince}
             selectedCity={selectedCity}
-            setSelectedCity={setSelectedCity}
             citiesInProvince={citiesInProvince}
-            setSelectedSpace={setSelectedSpace}
+            onProvinceChange={setSelectedProvince}
+            onCityChange={setSelectedCity}
+            onSelectSpace={setSelectedSpace}
             map={map}
             expandLevel={expandLevel}
             setExpandLevel={setExpandLevel}
             isOpen={isSheetOpen}
-            setIsOpen={setIsSheetOpen}
-            searchResults={searchResults}
+            setIsOpen={false}
           />
         )}
       </SpaceContainer>

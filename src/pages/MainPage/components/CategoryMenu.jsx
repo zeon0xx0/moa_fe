@@ -1,74 +1,43 @@
 import React from 'react';
+import styled from 'styled-components';
+import { useNavigate } from 'react-router-dom';
+
 import JobIcon from '../../../assets/ic-job.svg';
 import CultureIcon from '../../../assets/ic-culture.svg';
 import HousingIcon from '../../../assets/ic-housing.svg';
 import RightIcon from '../../../assets/ic-right.svg';
 import TeachIcon from '../../../assets/ic-teach.svg';
-import styled from 'styled-components';
-import { useNavigate } from 'react-router-dom';
+
+const CATEGORY_LIST = [
+  { label: '일자리', field: '일자리', icon: JobIcon },
+  { label: '복지문화', field: '복지문화', icon: CultureIcon },
+  { label: '주거', field: '주거', icon: HousingIcon },
+  { label: '참여권리', field: '참여권리', icon: RightIcon },
+  { label: '교육', field: '교육', icon: TeachIcon },
+];
 
 const CategoryMenu = () => {
   const navigate = useNavigate();
 
+  const handleClick = field => {
+    navigate('/allwelfare', {
+      state: { field },
+    });
+  };
+
   return (
     <CategoryWrapper>
-      <CategoryItem
-        onClick={() =>
-          navigate('/allwelfare', {
-            state: { feild: '일자리' },
-          })
-        }
-      >
-        <img src={JobIcon} alt='검색 아이콘' />
-        <span>일자리</span>
-      </CategoryItem>
-
-      <CategoryItem
-        onClick={() =>
-          navigate('/allwelfare', {
-            state: { feild: '복지문화' },
-          })
-        }
-      >
-        <img src={CultureIcon} alt='검색 아이콘' />
-        <span>복지문화</span>
-      </CategoryItem>
-
-      <CategoryItem
-        onClick={() =>
-          navigate('/allwelfare', {
-            state: { feild: '주거' },
-          })
-        }
-      >
-        <img src={HousingIcon} alt='검색 아이콘' />
-        <span>주거</span>
-      </CategoryItem>
-
-      <CategoryItem
-        onClick={() =>
-          navigate('/allwelfare', {
-            state: { feild: '참여권리' },
-          })
-        }
-      >
-        <img src={RightIcon} alt='검색 아이콘' />
-        <span>참여권리</span>
-      </CategoryItem>
-
-      <CategoryItem
-        onClick={() =>
-          navigate('/allwelfare', {
-            state: { feild: '교육' },
-          })
-        }
-      >
-        <img src={TeachIcon} alt='검색 아이콘' />
-        <span>교육</span>
-      </CategoryItem>
+      {CATEGORY_LIST.map(({ label, field, icon }) => (
+        <CategoryItem key={field} onClick={() => handleClick(field)}>
+          <img src={icon} alt={`${label} 아이콘`} />
+          <span>{label}</span>
+        </CategoryItem>
+      ))}
     </CategoryWrapper>
   );
 };
+
+export default CategoryMenu;
 
 const CategoryWrapper = styled.div`
   display: flex;
@@ -93,5 +62,3 @@ const CategoryItem = styled.div`
     font-size: var(--font-size-14);
   }
 `;
-
-export default CategoryMenu;
